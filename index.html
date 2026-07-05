@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NightReel — 18+ Video Portal</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@400;600;700&family=Inter:wght@400;500;600&display=swap');
+
+  :root{
+    --bg:        #0b0b0e;
+    --bg-elev:   #17171c;
+    --bg-card:   #1e1e25;
+    --line:      #2a2a32;
+    --text:      #f0eff5;
+    --text-dim:  #9a98a8;
+    --accent:    #ff2f56;
+    --accent-2:  #ffb020;
+  }
+
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  html{ scroll-behavior:smooth; }
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter', sans-serif;
+    min-height:100vh;
+  }
+  a{ color:inherit; text-decoration:none; }
+  img{ max-width:100%; display:block; }
+
+  h1,h2,h3,.brand,.age-gate h1{
+    font-family:'Oswald', sans-serif;
+    letter-spacing:0.5px;
+    text-transform:uppercase;
+  }
+
+  /* ---------------- AGE GATE ---------------- */
+  #ageGate{
+    position:fixed; inset:0; z-index:999;
+    background:
+      radial-gradient(ellipse at 50% 20%, rgba(255,47,86,0.15), transparent 60%),
+      var(--bg);
+    display:flex; align-items:center; justify-content:center;
+    flex-direction:column;
+    text-align:center;
+    padding:24px;
+  }
+  .curtain{
+    position:absolute; inset:0; display:flex; z-index:1; pointer-events:none;
+  }
+  .curtain span{
+    flex:1; background:#000;
+    transform-origin:top;
+    transition:transform 1s cubic-bezier(.77,0,.18,1);
+  }
+  .curtain span:first-child{ transform-origin:left top; }
+  .curtain span:last-child{ transform-origin:right top; }
+  #ageGate.opening .curtain span:first-child{ transform:translateX(-100%); }
+  #ageGate.opening .curtain span:last-child{ transform:translateX(100%); }
+  #ageGate.opening .gate-inner{ opacity:0; transform:scale(0.96); transition:opacity .4s ease, transform .4s ease; }
+  #ageGate.hidden{ display:none; }
+
+  .gate-inner{ position:relative; z-index:2; max-width:440px; }
+  .gate-inner .tag{
+    display:inline-block; font-size:12px; letter-spacing:2px;
+    color:var(--accent-2); border:1px solid var(--accent-2);
+    padding:4px 10px; border-radius:2px; margin-bottom:18px;
+  }
+  .gate-inner h1{ font-size:clamp(28px,6vw,42px); line-height:1.1; margin-bottom:14px; }
+  .gate-inner p{ color:var(--text-dim); font-size:14px; margin-bottom:28px; line-height:1.6; }
+  .gate-btns{ display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
+  .btn{
+    padding:13px 26px; border-radius:4px; font-weight:600; font-size:14px;
+    cursor:pointer; border:none; transition:transform .15s ease, opacity .15s ease;
+  }
+  .btn:hover{ transform:translateY(-2px); }
+  .btn-enter{ background:var(--accent); color:#fff; }
+  .btn-leave{ background:transparent; color:var(--text-dim); border:1px solid var(--line); }
+  .gate-fine{ margin-top:22px; font-size:11px; color:#5c5a68; }
+
+  /* ---------------- HEADER ---------------- */
+  header{
+    position:sticky; top:0; z-index:50;
+    background:rgba(11,11,14,0.92);
+    backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);
+  }
+  .header-inner{
+    max-width:1280px; margin:0 auto; padding:14px 20px;
+    display:flex; align-items:center; gap:24px;
+  }
+  .brand{ font-size:22px; font-weight:700; color:var(--text); white-space:nowrap; }
+  .brand span{ color:var(--accent); }
+  .search{
+    flex:1; display:flex; background:var(--bg-elev);
+    border:1px solid var(--line); border-radius:4px; overflow:hidden;
+  }
+  .search input{
+    flex:1; background:transparent; border:none; outline:none;
+    color:var(--text); padding:10px 14px; font-size:14px;
+  }
+  .search button{
+    background:var(--accent); border:none; color:#fff; padding:0 18px; cursor:pointer;
+  }
+  .header-actions{ display:flex; gap:10px; }
+
+  nav.categories{
+    max-width:1280px; margin:0 auto; padding:0 20px 12px;
+    display:flex; gap:10px; overflow-x:auto;
+  }
+  nav.categories a{
+    flex:none; font-size:12px; text-transform:uppercase; letter-spacing:.5px;
+    color:var(--text-dim); background:var(--bg-elev); border:1px solid var(--line);
+    padding:7px 14px; border-radius:100px; white-space:nowrap;
+  }
+  nav.categories a.active{ background:var(--accent); color:#fff; border-color:var(--accent); }
+
+  /* ---------------- AD SLOTS ---------------- */
+  .ad-slot{
+    max-width:1280px; margin:18px auto; padding:0 20px;
+  }
+  .ad-slot .ad-box{
+    background:var(--bg-elev); border:1px dashed var(--line);
+    border-radius:6px; display:flex; align-items:center; justify-content:center;
+    color:#4d4b58; font-size:11px; letter-spacing:1px; text-transform:uppercase;
+    min-height:90px;
+  }
+  .ad-slot.leaderboard .ad-box{ min-height:90px; }
+  .ad-slot.native .ad-box{ min-height:120px; }
+  .ad-slot.sticky-footer{
+    position:fixed; bottom:0; left:0; right:0; margin:0; padding:8px 16px;
+    background:var(--bg-elev); border-top:1px solid var(--line); z-index:40;
+  }
+  .ad-slot.sticky-footer .ad-box{ min-height:60px; border:none; }
+
+  /* ---------------- VIDEO GRID ---------------- */
+  main{ max-width:1280px; margin:0 auto; padding:8px 20px 90px; }
+  .section-title{
+    font-size:15px; color:var(--text-dim); margin:26px 0 14px;
+    display:flex; align-items:center; gap:10px;
+  }
+  .section-title::after{ content:""; flex:1; height:1px; background:var(--line); }
+
+  .state-msg{
+    grid-column:1/-1; text-align:center; padding:30px 16px; color:var(--text-dim);
+    font-size:13px; border:1px dashed var(--line); border-radius:8px;
+  }
+
+  .grid{
+    display:grid; gap:16px;
+    grid-template-columns:repeat(auto-fill, minmax(220px, 1fr));
+  }
+  .card{
+    background:var(--bg-card); border-radius:6px; overflow:hidden;
+    cursor:pointer; transition:transform .18s ease;
+  }
+  .card:hover{ transform:translateY(-4px); }
+  .thumb{
+    position:relative; aspect-ratio:16/10;
+    background:linear-gradient(135deg, var(--card-a,#3a2436), var(--card-b,#1e1e25));
+    display:flex; align-items:center; justify-content:center;
+    overflow:hidden;
+  }
+  .thumb img{
+    position:absolute; inset:0; width:100%; height:100%;
+    object-fit:cover; z-index:0;
+  }
+  .thumb .play-ic{
+    position:relative; z-index:1; font-size:22px; color:rgba(255,255,255,.85);
+    background:rgba(0,0,0,.35); width:44px; height:44px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .duration{
+    position:absolute; bottom:6px; right:6px; background:rgba(0,0,0,.75);
+    font-size:11px; padding:2px 6px; border-radius:3px;
+  }
+  .hd{
+    position:absolute; top:6px; left:6px; background:var(--accent);
+    font-size:10px; font-weight:600; padding:2px 6px; border-radius:3px;
+  }
+  .card-info{ padding:10px 12px; }
+  .card-info .title{ font-size:13px; font-weight:500; margin-bottom:4px;
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .card-info .meta{ font-size:11px; color:var(--text-dim); }
+
+  footer{
+    border-top:1px solid var(--line); margin-top:40px; padding:26px 20px 100px;
+    text-align:center; color:#4d4b58; font-size:12px;
+  }
+
+  @media (max-width:640px){
+    .header-inner{ flex-wrap:wrap; }
+    .search{ order:3; width:100%; }
+  }
+
+  /* ---------------- VIDEO PLAYER MODAL ---------------- */
+  #playerModal{
+    position:fixed; inset:0; z-index:900;
+    background:rgba(0,0,0,0.9);
+    display:none; align-items:center; justify-content:center;
+    padding:20px;
+  }
+  #playerModal.open{ display:flex; }
+  .player-box{
+    width:100%; max-width:960px;
+  }
+  .player-head{
+    display:flex; justify-content:space-between; align-items:center;
+    margin-bottom:10px; color:var(--text);
+  }
+  .player-head h3{ font-size:14px; font-weight:500; text-transform:none; letter-spacing:0; }
+  .player-close{
+    background:var(--bg-elev); border:1px solid var(--line); color:var(--text);
+    width:32px; height:32px; border-radius:4px; cursor:pointer; font-size:16px;
+  }
+  .player-frame-wrap{
+    position:relative; width:100%; aspect-ratio:16/9;
+    max-height:82vh;
+    background:#000; border-radius:6px; overflow:hidden;
+  }
+  .player-frame-wrap iframe{
+    position:absolute; inset:0; width:100%; height:100%; border:none;
+  }
+  @media (max-width:640px){
+    #playerModal{ padding:6px; }
+    .player-box{ max-width:100%; }
+    .player-head{ margin-bottom:6px; padding:0 2px; }
+    .player-frame-wrap{ aspect-ratio:auto; height:80vh; max-height:80vh; }
+  }
+
+  /* ---------------- PRE-ROLL / MID-ROLL AD OVERLAY ---------------- */
+  .ad-overlay{
+    position:absolute; inset:0; z-index:5;
+    background:#000; display:none;
+    flex-direction:column; align-items:center; justify-content:center;
+    gap:14px; text-align:center; padding:20px;
+  }
+  .ad-overlay.show{ display:flex; }
+  .ad-overlay .ad-tag{
+    font-size:11px; letter-spacing:1.5px; text-transform:uppercase;
+    color:var(--accent-2); border:1px solid var(--accent-2);
+    padding:3px 10px; border-radius:2px;
+  }
+  .ad-overlay .ad-slot-inner{
+    width:100%; max-width:640px; min-height:220px;
+    background:var(--bg-elev); border:1px dashed var(--line); border-radius:6px;
+    display:flex; align-items:center; justify-content:center;
+    color:#4d4b58; font-size:12px; text-transform:uppercase; letter-spacing:1px;
+  }
+  .ad-overlay .countdown{ color:var(--text-dim); font-size:13px; }
+</style>
+</head>
+<body>
+
+  <!-- ============ AGE VERIFICATION GATE ============ -->
+  <div id="ageGate">
+    <div class="curtain"><span></span><span></span></div>
+    <div class="gate-inner">
+      <span class="tag">18+ Only</span>
+      <h1>এই সাইটে প্রাপ্তবয়স্ক কন্টেন্ট আছে</h1>
+      <p>প্রবেশ করার আগে নিশ্চিত করুন আপনার বয়স ১৮ বছরের বেশি এবং আপনার এলাকায় এই ধরনের কন্টেন্ট দেখা আইনসিদ্ধ।</p>
+      <div class="gate-btns">
+        <button class="btn btn-enter" id="enterBtn">হ্যাঁ, আমার বয়স ১৮+</button>
+        <button class="btn btn-leave" onclick="window.location.href='https://www.google.com'">না, বের হয়ে যাও</button>
+      </div>
+      <div class="gate-fine">এই পেজে প্রবেশ করলে আপনি নিশ্চিত করছেন আপনি একজন প্রাপ্তবয়স্ক ব্যবহারকারী।</div>
+    </div>
+  </div>
+
+  <!-- ============ HEADER ============ -->
+  <header>
+    <div class="header-inner">
+      <div class="brand">Night<span>Reel</span></div>
+      <div class="search">
+        <input type="text" placeholder="খুঁজুন...">
+        <button>খুঁজুন</button>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-leave" style="padding:9px 16px;">লগইন</button>
+      </div>
+    </div>
+    <nav class="categories">
+      <a href="#" class="active">সব</a>
+      <a href="#">নতুন</a>
+      <a href="#">জনপ্রিয়</a>
+      <a href="#">সর্বাধিক দেখা</a>
+      <a href="#">HD</a>
+      <a href="#">লাইভ</a>
+      <a href="#">ক্যাটাগরি ১</a>
+      <a href="#">ক্যাটাগরি ২</a>
+    </nav>
+  </header>
+
+  <!-- ============ AD SLOT: TOP LEADERBOARD (728x90 / 320x50) ============ -->
+  <div class="ad-slot leaderboard">
+    <div class="ad-box" id="ad-top-leaderboard">
+      <!-- এখানে Adsterra-র লিডারবোর্ড/ব্যানার এড কোড বসান (728x90 বা responsive) -->
+      AD SLOT — TOP BANNER
+    </div>
+  </div>
+
+  <main>
+    <div class="section-title">সাম্প্রতিক ভিডিও</div>
+    <div class="grid" id="grid-1"></div>
+
+    <!-- ============ AD SLOT: IN-FEED NATIVE ============ -->
+    <div class="ad-slot native">
+      <div class="ad-box" id="ad-infeed-1">
+        <!-- এখানে Adsterra-র Native Banner / Social Bar কোড বসান -->
+        AD SLOT — IN-FEED NATIVE
+      </div>
+    </div>
+
+    <div class="section-title">জনপ্রিয় ভিডিও</div>
+    <div class="grid" id="grid-2"></div>
+
+    <!-- ============ AD SLOT: IN-FEED NATIVE 2 ============ -->
+    <div class="ad-slot native">
+      <div class="ad-box" id="ad-infeed-2">
+        <!-- দ্বিতীয় Native/Banner এড স্লট -->
+        AD SLOT — IN-FEED NATIVE
+      </div>
+    </div>
+
+    <div class="section-title">সর্বাধিক দেখা</div>
+    <div class="grid" id="grid-3"></div>
+  </main>
+
+  <!-- ============ AD SLOT: STICKY FOOTER (mobile-friendly, high CTR) ============ -->
+  <div class="ad-slot sticky-footer">
+    <div class="ad-box" id="ad-sticky-footer">
+      <!-- এখানে Adsterra-র Sticky/Footer Banner কোড বসান -->
+      AD SLOT — STICKY FOOTER BANNER
+    </div>
+  </div>
+
+  <footer>
+    © 2026 NightReel · এই ডেমো সাইটে কোনো প্রকৃত ভিডিও কন্টেন্ট নেই — শুধুমাত্র লেআউট ডেমো।
+  </footer>
+
+  <!-- ============ VIDEO PLAYER MODAL ============ -->
+  <div id="playerModal">
+    <div class="player-box">
+      <div class="player-head">
+        <h3 id="playerTitle">ভিডিও টাইটেল</h3>
+        <button class="player-close" onclick="closePlayer()">✕</button>
+      </div>
+      <div class="player-frame-wrap">
+        <iframe id="playerFrame" src="" allowfullscreen allow="autoplay; encrypted-media"></iframe>
+
+        <!-- ============ PRE-ROLL AD OVERLAY ============ -->
+        <div class="ad-overlay" id="preRollOverlay">
+          <span class="ad-tag">বিজ্ঞাপন</span>
+          <div class="ad-slot-inner" id="ad-preroll">
+            <!-- এখানে Adsterra-র Video/In-page Push এড কোড বসান -->
+            AD SLOT — PRE-ROLL
+          </div>
+          <div class="countdown">ভিডিও শুরু হবে <span id="preRollCount">8</span> সেকেন্ডে</div>
+        </div>
+
+        <!-- ============ MID-ROLL AD OVERLAY ============ -->
+        <div class="ad-overlay" id="midRollOverlay">
+          <span class="ad-tag">বিজ্ঞাপন</span>
+          <div class="ad-slot-inner" id="ad-midroll">
+            <!-- এখানে Adsterra-র দ্বিতীয় Video এড কোড বসান -->
+            AD SLOT — MID-ROLL
+          </div>
+          <div class="countdown">ভিডিও আবার শুরু হবে <span id="midRollCount">6</span> সেকেন্ডে</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    // -------- Age gate logic --------
+    const gate = document.getElementById('ageGate');
+    document.getElementById('enterBtn').addEventListener('click', () => {
+      gate.classList.add('opening');
+      setTimeout(() => gate.classList.add('hidden'), 1000);
+    });
+
+    // ================================================================
+    // ★★★ ভিডিও লিস্ট এখন Firebase (Firestore) থেকে লাইভ লোড হয় ★★★
+    // videos.js/admin.html-এর বদলে এখন admin.html দিয়ে সরাসরি
+    // Firestore-এ ভিডিও যোগ/এডিট/মুছলেই এই সাইটে সাথে সাথে দেখা যাবে।
+    // firebase-config.js ফাইলে আপনার Firebase প্রজেক্টের কনফিগ বসান।
+    // ================================================================
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.15.0/firebase-app.js';
+    import { getFirestore, collection, query, orderBy, onSnapshot } from 'https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js';
+    import { firebaseConfig } from './firebase-config.js';
+
+    const app = initializeApp(firebaseConfig);
+    const db  = getFirestore(app);
+
+    // ================================================================
+    // ★★★ Pre-roll / Mid-roll এড কনফিগারেশন ★★★
+    // preRollSeconds: ভিডিও শুরুর আগে কতক্ষণ এড দেখাবে (সেকেন্ড)
+    // midRollIntervalSeconds: প্রতি কত সেকেন্ড পর পর মিড-রোল এড রিপিট হবে
+    // midRollAdDuration: প্রতিটা মিড-রোল এড কতক্ষণ দেখাবে
+    // ================================================================
+    const AD_CONFIG = {
+      preRollSeconds: 8,
+      midRollIntervalSeconds: 40,
+      midRollAdDuration: 6,
+      popunderOnVideoClick: true // ভিডিওতে ক্লিক করলে নতুন ট্যাবে popunder এড ওপেন হবে কিনা
+    };
+    let midRollInterval = null;
+
+    const palettes = [
+      ['#3a2436','#1e1e25'], ['#25324a','#1e1e25'], ['#3a3324','#1e1e25'],
+      ['#2f3a24','#1e1e25'], ['#3a2424','#1e1e25'], ['#24343a','#1e1e25']
+    ];
+
+    function openPlayer(embedUrl, title){
+      document.getElementById('playerTitle').textContent = title;
+      document.getElementById('playerModal').classList.add('open');
+
+      // ---- Popunder এড (নতুন ট্যাবে ওপেন হয়) ----
+      if(AD_CONFIG.popunderOnVideoClick){
+        // এখানে Adsterra-র Popunder/Direct-Link স্ক্রিপ্ট কল করুন, যেমন:
+        // window.open('YOUR_ADSTERRA_DIRECT_LINK', '_blank');
+      }
+
+      // ---- Pre-roll এড দেখানো, এড শেষ হলে আসল ভিডিও শুরু হবে ----
+      showPreRollAd(() => {
+        document.getElementById('playerFrame').src = embedUrl;
+        // ---- প্রতি ৪০ সেকেন্ড পর পর মিড-রোল এড রিপিট হবে ----
+        clearInterval(midRollInterval);
+        midRollInterval = setInterval(() => {
+          showMidRollAd(embedUrl);
+        }, AD_CONFIG.midRollIntervalSeconds * 1000);
+      });
+    }
+
+    function showPreRollAd(onDone){
+      const overlay = document.getElementById('preRollOverlay');
+      const countEl = document.getElementById('preRollCount');
+      overlay.classList.add('show');
+      document.getElementById('playerFrame').src = ''; // আসল ভিডিও এখনো লোড হবে না
+      let remaining = AD_CONFIG.preRollSeconds;
+      countEl.textContent = remaining;
+      const timer = setInterval(() => {
+        remaining--;
+        countEl.textContent = remaining;
+        if(remaining <= 0){
+          clearInterval(timer);
+          overlay.classList.remove('show');
+          onDone();
+        }
+      }, 1000);
+    }
+
+    function showMidRollAd(originalEmbedUrl){
+      const overlay = document.getElementById('midRollOverlay');
+      overlay.classList.add('show');
+      document.getElementById('playerFrame').src = ''; // মূল ভিডিও থামিয়ে এড দেখানো
+      let remaining = AD_CONFIG.midRollAdDuration;
+      const countEl = document.getElementById('midRollCount');
+      countEl.textContent = remaining;
+      const timer = setInterval(() => {
+        remaining--;
+        countEl.textContent = remaining;
+        if(remaining <= 0){
+          clearInterval(timer);
+          overlay.classList.remove('show');
+          document.getElementById('playerFrame').src = originalEmbedUrl; // ভিডিও আবার চালু
+        }
+      }, 1000);
+    }
+
+    function closePlayer(){
+      document.getElementById('playerModal').classList.remove('open');
+      document.getElementById('playerFrame').src = '';
+      document.getElementById('preRollOverlay').classList.remove('show');
+      document.getElementById('midRollOverlay').classList.remove('show');
+      clearInterval(midRollInterval);
+    }
+    // module স্কোপের বাইরেও (ইনলাইন onclick থেকে) কল করা যাওয়ার জন্য window-তে অ্যাটাচ করা হলো
+    window.closePlayer = closePlayer;
+
+    function escapeHtml(s){
+      return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+    function escapeAttr(s){
+      return escapeHtml(s).replace(/"/g,'&quot;');
+    }
+
+    function cardHtml(v, idx){
+      const [a,b] = palettes[idx % palettes.length];
+      const mins = Math.floor(Math.random()*20)+3;
+      const secs = Math.floor(Math.random()*60).toString().padStart(2,'0');
+      const views = (Math.random()*900+10).toFixed(0);
+      const thumbHtml = v.thumbnail ? `<img src="${escapeAttr(v.thumbnail)}" loading="lazy" alt="">` : '';
+      return `
+        <div class="card" data-idx="${idx}">
+          <div class="thumb" style="--card-a:${a};--card-b:${b}">
+            ${thumbHtml}
+            <span class="play-ic">▶</span>
+            <span class="hd">HD</span>
+            <span class="duration">${mins}:${secs}</span>
+          </div>
+          <div class="card-info">
+            <div class="title">${escapeHtml(v.title)}</div>
+            <div class="meta">${views}K ভিউ · ${Math.floor(Math.random()*30)+1} দিন আগে</div>
+          </div>
+        </div>`;
+    }
+
+    function renderGrid(containerId, list){
+      const el = document.getElementById(containerId);
+      if(!list || list.length === 0){
+        el.innerHTML = '<div class="state-msg">এখনো কোনো ভিডিও যোগ করা হয়নি — Admin Panel থেকে ভিডিও যোগ করুন।</div>';
+        return;
+      }
+      el.innerHTML = list.map((v, idx) => cardHtml(v, idx)).join('');
+      el.querySelectorAll('.card').forEach((card) => {
+        card.addEventListener('click', () => {
+          const i = Number(card.dataset.idx);
+          openPlayer(list[i].embedUrl, list[i].title);
+        });
+      });
+    }
+
+    function renderAll(videos){
+      // videos: Firestore থেকে 'order' অনুযায়ী সাজানো (admin.html-এ যেভাবে সাজাবেন)
+      const capped = videos.slice(0, 100);
+      renderGrid('grid-1', capped.slice().reverse());   // সাম্প্রতিক (নতুন যোগ করা আগে দেখাবে)
+      renderGrid('grid-2', capped);                       // জনপ্রিয়
+      renderGrid('grid-3', capped.slice().reverse());     // সর্বাধিক দেখা
+    }
+
+    // ---- Firestore থেকে লাইভ ভিডিও লিস্ট শোনা (রিয়েল-টাইম) ----
+    const videosQuery = query(collection(db, 'videos'), orderBy('order', 'asc'));
+    onSnapshot(videosQuery, (snapshot) => {
+      const videos = [];
+      snapshot.forEach(docSnap => videos.push({ id: docSnap.id, ...docSnap.data() }));
+      renderAll(videos);
+    }, (err) => {
+      console.error('Firestore load error:', err);
+      ['grid-1','grid-2','grid-3'].forEach(id => {
+        document.getElementById(id).innerHTML =
+          '<div class="state-msg">ভিডিও লোড করা যায়নি — firebase-config.js এর কনফিগ ঠিক আছে কিনা এবং Firestore Rules চেক করুন।</div>';
+      });
+    });
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NightReel — Video Manager (Admin)</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&family=Inter:wght@400;500;600&display=swap');
+
+  :root{
+    --bg:        #0b0b0e;
+    --bg-elev:   #17171c;
+    --bg-card:   #1e1e25;
+    --line:      #2a2a32;
+    --text:      #f0eff5;
+    --text-dim:  #9a98a8;
+    --accent:    #ff2f56;
+    --accent-2:  #ffb020;
+    --ok:        #2ecc71;
+  }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  body{
+    background:var(--bg); color:var(--text); font-family:'Inter',sans-serif;
+    min-height:100vh; padding-bottom:60px;
+  }
+  h1,h2,.brand{ font-family:'Oswald',sans-serif; letter-spacing:.5px; text-transform:uppercase; }
+  a{ color:inherit; }
+
+  /* ---------------- LOGIN SCREEN ---------------- */
+  #loginScreen{
+    min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px;
+  }
+  .login-box{
+    width:100%; max-width:360px; background:var(--bg-card); border:1px solid var(--line);
+    border-radius:10px; padding:28px;
+  }
+  .login-box .brand{ font-size:22px; margin-bottom:4px; }
+  .login-box .brand span{ color:var(--accent); }
+  .login-box p{ color:var(--text-dim); font-size:13px; margin-bottom:22px; }
+  .field{ display:flex; flex-direction:column; gap:6px; margin-bottom:14px; }
+  .field label{ font-size:12px; color:var(--text-dim); }
+  .field input{
+    background:var(--bg-elev); border:1px solid var(--line); border-radius:5px;
+    padding:11px 12px; color:var(--text); font-size:14px; outline:none; width:100%;
+  }
+  .field input:focus{ border-color:var(--accent); }
+  .login-error{ font-size:12px; color:var(--accent); margin-bottom:12px; min-height:16px; }
+
+  .btn{
+    padding:11px 18px; border-radius:5px; font-weight:600; font-size:13px;
+    cursor:pointer; border:1px solid var(--line); background:var(--bg-elev); color:var(--text);
+    transition:transform .12s ease, border-color .12s ease;
+  }
+  .btn:hover{ transform:translateY(-1px); border-color:#3a3a44; }
+  .btn-primary{ background:var(--accent); border-color:var(--accent); color:#fff; width:100%; }
+  .btn-primary:hover{ border-color:var(--accent); }
+  .btn-ghost{ background:transparent; }
+  .btn:disabled{ opacity:.4; cursor:not-allowed; transform:none; }
+
+  /* ---------------- DASHBOARD ---------------- */
+  #dashboard{ display:none; }
+  header{
+    position:sticky; top:0; z-index:20;
+    background:rgba(11,11,14,.95); backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line); padding:16px 20px;
+    display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
+  }
+  .brand{ font-size:20px; font-weight:700; }
+  .brand span{ color:var(--accent); }
+  .brand small{ display:block; font-family:'Inter',sans-serif; text-transform:none;
+    letter-spacing:0; font-size:11px; color:var(--text-dim); font-weight:400; margin-top:2px; }
+  .top-actions{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .who{ font-size:12px; color:var(--text-dim); }
+
+  main{ max-width:1100px; margin:0 auto; padding:24px 20px; }
+
+  .status-bar{
+    display:flex; align-items:center; gap:10px; margin-bottom:20px;
+    font-size:13px; color:var(--text-dim);
+  }
+  .status-bar b{ color:var(--text); }
+  .dot{ width:7px; height:7px; border-radius:50%; background:var(--ok); }
+  .dot.warn{ background:var(--accent-2); }
+  .dot.full{ background:var(--accent); }
+
+  .panel{
+    background:var(--bg-card); border:1px solid var(--line); border-radius:8px;
+    padding:20px; margin-bottom:24px;
+  }
+  .panel h2{ font-size:14px; color:var(--text-dim); margin-bottom:16px; font-weight:600; letter-spacing:1px; }
+
+  .form-grid{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  @media(max-width:700px){ .form-grid{ grid-template-columns:1fr; } }
+  .field.full{ grid-column:1/-1; }
+
+  .thumb-preview{
+    width:100%; aspect-ratio:16/10; border-radius:6px; overflow:hidden;
+    background:linear-gradient(135deg,#3a2436,#1e1e25);
+    display:flex; align-items:center; justify-content:center; color:#4d4b58; font-size:12px;
+    margin-top:6px;
+  }
+  .thumb-preview img{ width:100%; height:100%; object-fit:cover; }
+
+  .form-actions{ display:flex; gap:10px; margin-top:16px; justify-content:flex-end; }
+
+  .search-row{ display:flex; gap:10px; margin-bottom:14px; }
+  .search-row input{
+    flex:1; background:var(--bg-elev); border:1px solid var(--line); border-radius:5px;
+    padding:10px 12px; color:var(--text); font-size:13px; outline:none;
+  }
+
+  .list{ display:flex; flex-direction:column; gap:8px; }
+  .row{
+    display:flex; align-items:center; gap:12px; background:var(--bg-elev);
+    border:1px solid var(--line); border-radius:6px; padding:8px 10px;
+  }
+  .row .num{ font-size:11px; color:var(--text-dim); width:28px; text-align:center; flex:none; }
+  .row .thumb-sm{
+    width:64px; height:40px; border-radius:4px; overflow:hidden; flex:none;
+    background:linear-gradient(135deg,#3a2436,#1e1e25);
+    display:flex; align-items:center; justify-content:center; color:#4d4b58; font-size:14px;
+  }
+  .row .thumb-sm img{ width:100%; height:100%; object-fit:cover; }
+  .row .info{ flex:1; min-width:0; }
+  .row .info .t{ font-size:13px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .row .info .u{ font-size:11px; color:var(--text-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .row .actions{ display:flex; gap:6px; flex:none; }
+  .row .actions button{
+    width:30px; height:30px; border-radius:4px; border:1px solid var(--line);
+    background:var(--bg-card); color:var(--text); cursor:pointer; font-size:13px;
+  }
+  .row .actions button:hover{ border-color:#3a3a44; }
+  .row .actions .del:hover{ border-color:var(--accent); color:var(--accent); }
+  .row .actions button:disabled{ opacity:.3; cursor:not-allowed; }
+
+  .empty{
+    text-align:center; padding:40px 20px; color:var(--text-dim); font-size:13px;
+    border:1px dashed var(--line); border-radius:8px;
+  }
+
+  .toast{
+    position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(20px);
+    background:var(--bg-card); border:1px solid var(--line); border-left:3px solid var(--ok);
+    padding:12px 18px; border-radius:6px; font-size:13px; opacity:0; pointer-events:none;
+    transition:opacity .25s ease, transform .25s ease; z-index:100; max-width:90vw;
+  }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+  .toast.error{ border-left-color:var(--accent); }
+
+  .help{ font-size:12px; color:var(--text-dim); line-height:1.6; margin-top:10px; }
+  .help b{ color:var(--text); }
+</style>
+</head>
+<body>
+
+  <!-- ============ LOGIN SCREEN ============ -->
+  <div id="loginScreen">
+    <div class="login-box">
+      <div class="brand">Night<span>Reel</span></div>
+      <p>Admin Panel — লগইন করে ভিডিও ম্যানেজ করুন</p>
+      <div class="field">
+        <label>ইমেইল</label>
+        <input type="email" id="loginEmail" placeholder="you@example.com">
+      </div>
+      <div class="field">
+        <label>পাসওয়ার্ড</label>
+        <input type="password" id="loginPassword" placeholder="••••••••">
+      </div>
+      <div class="login-error" id="loginError"></div>
+      <button class="btn btn-primary" id="loginBtn">লগইন করুন</button>
+    </div>
+  </div>
+
+  <!-- ============ DASHBOARD ============ -->
+  <div id="dashboard">
+    <header>
+      <div class="brand">Night<span>Reel</span>
+        <small>Video Manager — Firebase দিয়ে লাইভ আপডেট</small>
+      </div>
+      <div class="top-actions">
+        <span class="who" id="whoText"></span>
+        <button class="btn" id="logoutBtn">লগ-আউট</button>
+      </div>
+    </header>
+
+    <main>
+      <div class="status-bar">
+        <span class="dot" id="statusDot"></span>
+        <span><b id="countText">0</b> / 100 ভিডিও যোগ করা আছে — Firestore-এ লাইভ সেভ হচ্ছে</span>
+      </div>
+
+      <div class="panel">
+        <h2 id="formTitle">নতুন ভিডিও যোগ করুন</h2>
+        <div class="form-grid">
+          <div class="field full">
+            <label>ভিডিওর টাইটেল</label>
+            <input type="text" id="f-title" placeholder="যেমন: রাতের শহর — পর্ব ১">
+          </div>
+          <div class="field full">
+            <label>Embed URL (অবশ্যই embed ফরম্যাটের লিংক)</label>
+            <input type="text" id="f-embed" placeholder="https://example.com/embed/xxxxx">
+          </div>
+          <div class="field full">
+            <label>থাম্বনেইল ছবির লিংক (ঐচ্ছিক)</label>
+            <input type="text" id="f-thumb" placeholder="https://example.com/images/cover.jpg">
+            <div class="thumb-preview" id="thumbPreview">প্রিভিউ এখানে দেখাবে</div>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-ghost" id="cancelEditBtn" style="display:none;">বাতিল</button>
+          <button class="btn btn-primary" id="saveBtn" style="width:auto;">➕ যোগ করুন</button>
+        </div>
+        <div class="help">
+          <b>embedUrl</b> সাধারণ পেজ লিংক না, প্লেয়ারের "embed" লিংক হতে হবে। থাম্বনেইল খালি রাখলে সাইটে রঙিন প্লেসহোল্ডার দেখাবে।
+          যোগ/এডিট/মুছার সাথে সাথেই মূল সাইটে (index.html) পরিবর্তন দেখা যাবে।
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>ভিডিও লিস্ট</h2>
+        <div class="search-row">
+          <input type="text" id="searchBox" placeholder="টাইটেল দিয়ে খুঁজুন...">
+        </div>
+        <div class="list" id="videoList"></div>
+        <div class="empty" id="emptyState" style="display:none;">এখনো কোনো ভিডিও যোগ করা হয়নি। উপরের ফর্ম দিয়ে প্রথম ভিডিওটা যোগ করুন।</div>
+      </div>
+    </main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script type="module">
+  import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.15.0/firebase-app.js';
+  import {
+    getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut
+  } from 'https://www.gstatic.com/firebasejs/12.15.0/firebase-auth.js';
+  import {
+    getFirestore, collection, query, orderBy, onSnapshot,
+    addDoc, updateDoc, deleteDoc, doc, serverTimestamp, writeBatch
+  } from 'https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js';
+  import { firebaseConfig } from './firebase-config.js';
+
+  const MAX_VIDEOS = 100;
+
+  const app  = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db   = getFirestore(app);
+
+  let videos = [];       // লাইভ Firestore ডেটা (order অনুযায়ী সাজানো)
+  let editingId = null;  // এডিট মোডে থাকলে ঐ ভিডিওর Firestore doc id
+
+  // ---------------- LOGIN ----------------
+  const loginScreen = document.getElementById('loginScreen');
+  const dashboard    = document.getElementById('dashboard');
+  const loginError   = document.getElementById('loginError');
+
+  document.getElementById('loginBtn').addEventListener('click', async () => {
+    const email = document.getElementById('loginEmail').value.trim();
+    const pass  = document.getElementById('loginPassword').value;
+    loginError.textContent = '';
+    if(!email || !pass){ loginError.textContent = 'ইমেইল ও পাসওয়ার্ড দিন'; return; }
+    try{
+      await signInWithEmailAndPassword(auth, email, pass);
+    }catch(err){
+      loginError.textContent = 'লগইন ব্যর্থ — ইমেইল/পাসওয়ার্ড চেক করুন';
+      console.error(err);
+    }
+  });
+
+  document.getElementById('logoutBtn').addEventListener('click', () => signOut(auth));
+
+  onAuthStateChanged(auth, (user) => {
+    if(user){
+      loginScreen.style.display = 'none';
+      dashboard.style.display = 'block';
+      document.getElementById('whoText').textContent = user.email;
+      startListening();
+    }else{
+      loginScreen.style.display = 'flex';
+      dashboard.style.display = 'none';
+    }
+  });
+
+  // ---------------- LIVE VIDEO LIST ----------------
+  let unsubscribe = null;
+  function startListening(){
+    if(unsubscribe) return;
+    const q = query(collection(db, 'videos'), orderBy('order', 'asc'));
+    unsubscribe = onSnapshot(q, (snapshot) => {
+      videos = [];
+      snapshot.forEach(d => videos.push({ id: d.id, ...d.data() }));
+      render();
+    }, (err) => {
+      console.error(err);
+      showToast('ভিডিও লোড করা যায়নি — Firestore Rules চেক করুন', true);
+    });
+  }
+
+  function showToast(msg, isError){
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.toggle('error', !!isError);
+    t.classList.add('show');
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => t.classList.remove('show'), 2500);
+  }
+
+  function escapeHtml(s){
+    return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function render(){
+    const list = document.getElementById('videoList');
+    const empty = document.getElementById('emptyState');
+    const q = document.getElementById('searchBox').value.trim().toLowerCase();
+
+    document.getElementById('countText').textContent = videos.length;
+    const dot = document.getElementById('statusDot');
+    dot.className = 'dot' + (videos.length >= MAX_VIDEOS ? ' full' : (videos.length >= 90 ? ' warn' : ''));
+
+    const isNewForm = document.getElementById('formTitle').textContent.includes('নতুন');
+    document.getElementById('saveBtn').disabled = (videos.length >= MAX_VIDEOS) && isNewForm;
+
+    if(videos.length === 0){
+      list.innerHTML = '';
+      empty.style.display = 'block';
+      return;
+    }
+    empty.style.display = 'none';
+
+    let html = '';
+    videos.forEach((v, i) => {
+      if(q && !(v.title||'').toLowerCase().includes(q)) return;
+      html += `
+        <div class="row">
+          <div class="num">${i+1}</div>
+          <div class="thumb-sm">${v.thumbnail ? `<img src="${escapeHtml(v.thumbnail)}" loading="lazy">` : '▶'}</div>
+          <div class="info">
+            <div class="t">${escapeHtml(v.title)}</div>
+            <div class="u">${escapeHtml(v.embedUrl)}</div>
+          </div>
+          <div class="actions">
+            <button title="উপরে সরান" data-act="up" data-id="${v.id}" ${i===0?'disabled':''}>↑</button>
+            <button title="নিচে সরান" data-act="down" data-id="${v.id}" ${i===videos.length-1?'disabled':''}>↓</button>
+            <button title="এডিট করুন" data-act="edit" data-id="${v.id}">✎</button>
+            <button class="del" title="মুছে ফেলুন" data-act="del" data-id="${v.id}">✕</button>
+          </div>
+        </div>`;
+    });
+    list.innerHTML = html || '<div class="empty">এই নামে কিছু পাওয়া যায়নি।</div>';
+
+    list.querySelectorAll('button[data-act]').forEach(btn => {
+      btn.addEventListener('click', () => handleRowAction(btn.dataset.act, btn.dataset.id));
+    });
+  }
+
+  async function handleRowAction(act, id){
+    const idx = videos.findIndex(v => v.id === id);
+    if(idx === -1) return;
+
+    if(act === 'edit'){
+      editVideo(videos[idx]);
+    }else if(act === 'del'){
+      if(!confirm(`"${videos[idx].title}" — এই ভিডিওটা মুছে ফেলতে চান?`)) return;
+      try{
+        await deleteDoc(doc(db, 'videos', id));
+        showToast('ভিডিও মুছে ফেলা হয়েছে');
+      }catch(err){
+        console.error(err); showToast('মুছতে সমস্যা হয়েছে', true);
+      }
+    }else if(act === 'up' || act === 'down'){
+      const swapIdx = act === 'up' ? idx-1 : idx+1;
+      if(swapIdx < 0 || swapIdx >= videos.length) return;
+      const a = videos[idx], b = videos[swapIdx];
+      try{
+        const batch = writeBatch(db);
+        batch.update(doc(db,'videos',a.id), { order: b.order });
+        batch.update(doc(db,'videos',b.id), { order: a.order });
+        await batch.commit();
+      }catch(err){
+        console.error(err); showToast('সাজাতে সমস্যা হয়েছে', true);
+      }
+    }
+  }
+
+  function resetForm(){
+    document.getElementById('f-title').value = '';
+    document.getElementById('f-embed').value = '';
+    document.getElementById('f-thumb').value = '';
+    document.getElementById('thumbPreview').innerHTML = 'প্রিভিউ এখানে দেখাবে';
+    editingId = null;
+    document.getElementById('formTitle').textContent = 'নতুন ভিডিও যোগ করুন';
+    document.getElementById('saveBtn').textContent = '➕ যোগ করুন';
+    document.getElementById('cancelEditBtn').style.display = 'none';
+    render();
+  }
+
+  function editVideo(v){
+    document.getElementById('f-title').value = v.title || '';
+    document.getElementById('f-embed').value = v.embedUrl || '';
+    document.getElementById('f-thumb').value = v.thumbnail || '';
+    updateThumbPreview();
+    editingId = v.id;
+    document.getElementById('formTitle').textContent = 'ভিডিও এডিট করুন';
+    document.getElementById('saveBtn').textContent = '✔ পরিবর্তন সংরক্ষণ করুন';
+    document.getElementById('cancelEditBtn').style.display = 'inline-block';
+    document.getElementById('saveBtn').disabled = false;
+    window.scrollTo({top:0, behavior:'smooth'});
+  }
+
+  function updateThumbPreview(){
+    const url = document.getElementById('f-thumb').value.trim();
+    const box = document.getElementById('thumbPreview');
+    box.innerHTML = url ? `<img src="${escapeHtml(url)}" onerror="this.parentElement.innerHTML='ছবি লোড হয়নি — লিংক চেক করুন'">` : 'প্রিভিউ এখানে দেখাবে';
+  }
+  document.getElementById('f-thumb').addEventListener('input', updateThumbPreview);
+  document.getElementById('cancelEditBtn').addEventListener('click', resetForm);
+  document.getElementById('searchBox').addEventListener('input', render);
+
+  document.getElementById('saveBtn').addEventListener('click', async () => {
+    const title = document.getElementById('f-title').value.trim();
+    const embedUrl = document.getElementById('f-embed').value.trim();
+    const thumbnail = document.getElementById('f-thumb').value.trim();
+
+    if(!title || !embedUrl){
+      showToast('টাইটেল আর Embed URL দুটোই দিতে হবে', true);
+      return;
+    }
+
+    try{
+      if(editingId){
+        await updateDoc(doc(db, 'videos', editingId), { title, embedUrl, thumbnail });
+        showToast('পরিবর্তন সংরক্ষণ হয়েছে');
+      }else{
+        if(videos.length >= MAX_VIDEOS){
+          showToast(`সর্বোচ্চ ${MAX_VIDEOS}টা ভিডিও যোগ করা যাবে`, true);
+          return;
+        }
+        const maxOrder = videos.reduce((m,v) => Math.max(m, v.order||0), 0);
+        await addDoc(collection(db, 'videos'), {
+          title, embedUrl, thumbnail,
+          order: maxOrder + 1,
+          createdAt: serverTimestamp()
+        });
+        showToast('নতুন ভিডিও যোগ হয়েছে');
+      }
+      resetForm();
+    }catch(err){
+      console.error(err);
+      showToast('সেভ করতে সমস্যা হয়েছে — Firestore Rules চেক করুন', true);
+    }
+  });
+</script>
+</body>
+</html>
